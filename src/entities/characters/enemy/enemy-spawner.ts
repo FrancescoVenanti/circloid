@@ -3,7 +3,10 @@ import Vector from "@/src/core/vector";
 import CanvasMixin from "@/src/mixins/canvas";
 import GlobalMixin from "@/src/mixins/global";
 import BallEnemy from "./ball-enemy";
+import HexEnemy from "./hex-enemy";
+import HomingEnemy from "./homing-enemy";
 import SquareEnemy from "./square-enemy";
+import UpgradePickup from "./upgrade-pickup";
 import WarningLine from "./warning-line";
 
 type SpawnFunc = (
@@ -19,14 +22,24 @@ class EnemySpawner extends CanvasMixin(GlobalMixin(class {})) {
     0: [BallEnemy.spawn, 6],
     30: [SquareEnemy.spawn, 3],
     60: [WarningLine.spawn, 1],
+    90: [HexEnemy.spawn, 2],
+    120: [HomingEnemy.spawn, 2],
   };
 
   private counter = 0;
+  // Upgrade pickups run on their own timer (in 60fps-frames) so they stay
+  // occasional instead of scaling with the enemy spawn rate.
+  private static readonly PICKUP_MIN_POINTS = 15;
+  private pickupCountdown = EnemySpawner.nextPickupDelay();
+  private static nextPickupDelay() {
+    return 600 + Math.random() * 300; // 10-15s
+  }
   private constructor() {
     super();
   }
   public spawn(speedMultiplier: number) {
     const player = this.global("player")!;
+    this.tickPickup(player.points, speedMultiplier);
     this.counter++;
     const amount = Math.ceil(player.points / 30);
     const fps = (60 / this.global("fps")) * 2;
@@ -40,6 +53,14 @@ class EnemySpawner extends CanvasMixin(GlobalMixin(class {})) {
     this.storeEnemy(speedMultiplier);
     this.counter = 0;
   }
+  private tickPickup(points: number, speedMultiplier: number) {
+    if (points < EnemySpawner.PICKUP_MIN_POINTS) return;
+    this.pickupCountdown -= this.global("fps");
+    if (this.pickupCountdown > 0) return;
+    this.pickupCountdown = EnemySpawner.nextPickupDelay();
+    this.spawnWith(UpgradePickup.spawn, speedMultiplier);
+  }
+
   private getEnemies(): [SpawnFunc, number][] {
     const result: [SpawnFunc, number][] = [];
     const points = this.global("player")?.points || 0;
@@ -55,6 +76,12 @@ class EnemySpawner extends CanvasMixin(GlobalMixin(class {})) {
     const enemies = this.getEnemies();
     let amount = enemies.reduce((acc, [_, p]) => acc + p, 0);
     const rand = Math.floor(Math.random() * amount);
+    const func = this.getEnemyFunc(rand, enemies);
+    if (func) this.spawnWith(func, speedMultiplier);
+  }
+
+  /** Spawn at a random screen edge, aimed somewhere across the constraint. */
+  private spawnWith(func: SpawnFunc, speedMultiplier: number) {
     const constraint = this.global("constraint");
     if (!constraint) return null;
 
@@ -68,8 +95,6 @@ class EnemySpawner extends CanvasMixin(GlobalMixin(class {})) {
       angle = Math.random() * (max - min) + min;
     }
 
-    const func = this.getEnemyFunc(rand, enemies);
-    if (!func) return;
     let entity = func(speedMultiplier, vect, angle);
     if (entity) entity.store();
   }

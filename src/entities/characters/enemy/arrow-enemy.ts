@@ -33,7 +33,7 @@ class ArrowEnemy extends Enemy<Line> {
 
     this.checkConstraintCollision();
     this.checkShieldCollisions();
-    if (this.checkPlayerCollision()) {
+    if (!this.global("player")?.invulnerable && this.checkPlayerCollision()) {
       this.remove();
     }
   }

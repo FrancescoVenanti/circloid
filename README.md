@@ -10,6 +10,8 @@ Survive as long as possible to earn points, then spend them on upgrades such as 
 
 ##🎮 Play it [Here](https://circloid.vercel.app/)
 - Use wasd or arrows to move
+- press space to dash (you are invulnerable for a moment)
+- catch the colored orbs: each one gives a free level of the upgrade with the same color and number
 - press esc for settings and themes
 - use numbers to upgrade
 - set the best records

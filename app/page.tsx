@@ -2,6 +2,7 @@
 
 import BuyMeACoffee from "@/components/buymeacoffee";
 import { CommandPalette } from "@/components/command-palette";
+import GameOver from "@/components/game-over";
 import GithubButton from "@/components/github";
 import SponsorCarousel from "@/components/sponsor-carusel";
 // import ProxyComponent from "@/components/proxy-component";
@@ -16,7 +17,7 @@ import Highscore from "@/src/entities/highscore";
 import { useEffect } from "react";
 
 let beforeDelay = 0;
-const fps = 60;
+let scoreClock = 0;
 
 export default function Home() {
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function Home() {
     <div id="app" className="relative">
       <SponsorCarousel />
       <CommandPalette />
+      <GameOver />
       <div className="absolute bottom-0 right-0 p-6 flex gap-2">
         <GithubButton />
         <BuyMeACoffee />
@@ -62,25 +64,30 @@ export default function Home() {
 }
 
 function loop(delay: number) {
-  if (!global.use("running")) {
-    requestAnimationFrame(loop);
-    return;
-  }
   const player = global.use("player");
-  if (!player) {
+  if (!global.use("running") || !player) {
+    // Keep the clock in sync while paused so the first frame after resuming
+    // doesn't get a huge time step (enemies teleporting, free points).
+    beforeDelay = delay;
     requestAnimationFrame(loop);
     return;
   }
+
+  // Clamp to 100ms so tab switches / hiccups can't cause huge jumps.
+  const elapsed = Math.min(delay - beforeDelay, 100);
+  beforeDelay = delay;
 
   spawner.spawn(player.points / 20);
 
-  if (global.use("counter") === 0) {
+  // One point per second of real time, independent of the refresh rate
+  // (previously it was one point per 60 frames, so 120Hz scored double).
+  scoreClock += elapsed;
+  while (scoreClock >= 1000) {
+    scoreClock -= 1000;
     player.setScore();
   }
-  global.use("fps", 60 / (1000 / (delay - beforeDelay)));
-  beforeDelay = delay;
+  global.use("fps", (elapsed * 60) / 1000 || 1);
   canvas.render();
-  global.use("counter", (prev) => (prev + 1) % fps);
 
   requestAnimationFrame(loop);
 }

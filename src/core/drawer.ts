@@ -141,6 +141,7 @@ class Drawer {
     ctx.strokeStyle = "black";
     ctx.lineWidth = 1;
 
+    ctx.globalAlpha = 1;
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     // Reset transformations (if any)

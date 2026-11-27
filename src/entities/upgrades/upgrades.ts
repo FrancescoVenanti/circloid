@@ -29,6 +29,8 @@ abstract class Upgrade<T> extends KeyboardMixin(GlobalMixin(SEntity<Rect>)) {
   protected label: string;
   protected keyPress: string;
   private drawable: Drawable;
+  // True while a free level is being granted (e.g. from an upgrade pickup).
+  private granting = false;
 
   public abstract get value();
   public abstract set value(newValue: T);
@@ -50,6 +52,22 @@ abstract class Upgrade<T> extends KeyboardMixin(GlobalMixin(SEntity<Rect>)) {
   }
   public get color() {
     return this._color;
+  }
+  public get title() {
+    return this.label;
+  }
+  public get hotkey() {
+    return this.keyPress;
+  }
+
+  /** Give one level for free. Returns false if already maxed. */
+  public grant(): boolean {
+    this.granting = true;
+    try {
+      return this.upgrade();
+    } finally {
+      this.granting = false;
+    }
   }
 
   constructor({
@@ -92,7 +110,7 @@ abstract class Upgrade<T> extends KeyboardMixin(GlobalMixin(SEntity<Rect>)) {
 
   public decreaseCredits() {
     const player = this.global("player");
-    if (!player) return;
+    if (!player || this.granting) return;
     player.credits -= this.cost / this.costMultiplier;
   }
 
@@ -120,6 +138,8 @@ abstract class Upgrade<T> extends KeyboardMixin(GlobalMixin(SEntity<Rect>)) {
 
   public override onKeyDown(e: KeyboardEvent): void {
     if (e.key !== this.keyPress) return;
+    // Don't buy upgrades while typing a name on the game-over screen.
+    if (this.global("gameOver")) return;
     this.upgrade();
   }
 
@@ -167,7 +187,7 @@ abstract class Upgrade<T> extends KeyboardMixin(GlobalMixin(SEntity<Rect>)) {
   public canUpgrade(): boolean {
     const player = this.global("player")!;
 
-    return player.credits >= this._cost && !this.isMaxLevel;
+    return (this.granting || player.credits >= this._cost) && !this.isMaxLevel;
   }
 }
 

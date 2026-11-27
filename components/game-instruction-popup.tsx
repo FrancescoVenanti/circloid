@@ -65,6 +65,10 @@ export default function GameInstructionsPopup() {
                   <span className="font-medium">Move:</span> Arrow keys or WASD
                 </li>
                 <li>
+                  <span className="font-medium">Dash:</span> Space (brief
+                  invulnerability, 1.5s cooldown)
+                </li>
+                <li>
                   <span className="font-medium">Pause:</span> ESC
                 </li>
                 <li>

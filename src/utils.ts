@@ -17,7 +17,7 @@ export function getUpgrades() {
   const p = global.use("player");
   const c = global.use("constraint");
   if (p) {
-    result.push(p.cyclone, p.livesUpgrade, p.speedUpgrade);
+    result.push(p.cyclone, p.livesUpgrade, p.speedUpgrade, p.shield);
   }
   if (c) {
     result.push(c.radiusUpgrade, c.wall);

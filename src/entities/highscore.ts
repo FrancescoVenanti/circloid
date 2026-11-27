@@ -21,7 +21,7 @@ class Highscore extends SEntity<any> {
     this.loadScores();
   }
 
-  private async loadScores() {
+  public async loadScores() {
     const res = await getTopScores();
     this.scores = res;
   }

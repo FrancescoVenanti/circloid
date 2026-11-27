@@ -9,6 +9,7 @@ export interface Globals {
   fps: number;
   buttonPosition: Vector;
   running: boolean;
+  gameOver: boolean;
   style: number;
   counter: number;
   music: HTMLAudioElement | null;
@@ -29,6 +30,7 @@ class Global {
       constraint: null,
       buttonPosition: Vector.zero,
       running: false,
+      gameOver: false,
       music: null,
       style: this.getInitialStyle(),
       environment: null,

@@ -19,6 +19,7 @@ class ShieldUpgrade extends Upgrade<number> {
     if (!super.upgrade()) return false;
     this.decreaseCredits();
     this._value += DEGREE * 18;
+    this.sound.play("upgrade");
     return true;
   }
 

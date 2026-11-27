@@ -16,6 +16,9 @@ class Canvas extends DrawerMixin(KeyboardMixin(GlobalMixin(class {}))) {
   private sortedEntities: string[] = [];
   private entities: Map<string, SEntity<any>> = new Map();
   private canvas: HTMLCanvasElement | null = null;
+  private shakeIntensity = 0;
+  private flashAmount = 0;
+  private flashColor = "255, 0, 0";
 
   public shape: Rect = Rect.zero;
 
@@ -87,6 +90,52 @@ class Canvas extends DrawerMixin(KeyboardMixin(GlobalMixin(class {}))) {
       entity.update();
       entity.draw();
     });
+    this.applyEffects();
+  }
+
+  /** Kick the screen; intensity is in pixels and decays each frame. */
+  public shake(intensity: number) {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+  }
+
+  public stopShake() {
+    this.shakeIntensity = 0;
+    if (this.canvas) this.canvas.style.transform = "";
+  }
+
+  /** Brief full-screen tint, e.g. when the player gets hit. */
+  public flash(rgb = "255, 0, 0", amount = 0.3) {
+    this.flashColor = rgb;
+    this.flashAmount = Math.max(this.flashAmount, amount);
+  }
+
+  private applyEffects() {
+    if (!this.canvas) return;
+    if (this.shakeIntensity > 0.5) {
+      const dx = (Math.random() * 2 - 1) * this.shakeIntensity;
+      const dy = (Math.random() * 2 - 1) * this.shakeIntensity;
+      // CSS transform instead of ctx.translate: the drawer resets the
+      // context transform after every draw call.
+      this.canvas.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.shakeIntensity *= 0.85;
+    } else if (this.shakeIntensity !== 0) {
+      this.shakeIntensity = 0;
+      this.canvas.style.transform = "";
+    }
+
+    if (this.flashAmount > 0.01) {
+      this.fillRect(
+        new Rect({
+          vect: new Vector(0, 0),
+          width: this.canvas.width,
+          height: this.canvas.height,
+        }),
+        `rgba(${this.flashColor}, ${this.flashAmount})`
+      );
+      this.flashAmount *= 0.88;
+    } else {
+      this.flashAmount = 0;
+    }
   }
 
   public reset() {
@@ -136,6 +185,8 @@ class Canvas extends DrawerMixin(KeyboardMixin(GlobalMixin(class {}))) {
   }
 
   public override onKeyDown(e: KeyboardEvent): void {
+    // The game-over screen owns the keyboard until the next run starts.
+    if (this.global("gameOver")) return;
     if (e.key == "Escape") {
       this.togglePause();
     }
